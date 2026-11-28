@@ -136,7 +136,7 @@ class _Init(_State):
         bl_ver = _Init.get_bl_ver(msg)
         self.prog.dev_bl_ver = bl_ver
         bl_ver2 = self.prog.bl_ver
-        if "*" != bl_ver2 and bl_ver != bl_ver2:
+        if bl_ver2 not in ("*", "?") and bl_ver != bl_ver2:
             print(
                 "!!! WARNING: BL version does not match! Expecting {}, actually {}".format(
                     bl_ver2, bl_ver
