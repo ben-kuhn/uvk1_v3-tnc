@@ -17,7 +17,7 @@ set -euo pipefail
 # ---------------------------------------------
 
 IMAGE=uvk1-uvk5v3
-RELEASE_PRESETS=(Fusion Transfer FieldOps Labs Max)
+RELEASE_PRESETS=(Fusion Transfer FieldOps Labs Max TNC)
 FLASH_LIMIT=$((118 * 1024))
 RAM_LIMIT=$((16 * 1024))
 
@@ -35,15 +35,23 @@ EXTRA_ARGS=("$@")
 # ---------------------------------------------
 # Validate preset name
 # ---------------------------------------------
-if [[ ! "$PRESET" =~ ^(Custom|Fusion|Transfer|FieldOps|Labs|Max|Fusion_|Service_|All)$ ]]; then
+if [[ ! "$PRESET" =~ ^(Custom|Fusion|Transfer|FieldOps|Labs|Max|Fusion_|Service_|TNC|All)$ ]]; then
   echo "❌ Unknown preset: '$PRESET'"
-  echo "Valid presets are: Custom, Fusion, Transfer, FieldOps, Labs, Max, Fusion_, Service_, All"
+  echo "Valid presets are: Custom, Fusion, Transfer, FieldOps, Labs, Max, Fusion_, Service_, TNC, All"
   exit 1
 fi
 
 QUIET=0
 if [[ "$PRESET" == "All" ]]; then
   QUIET=1
+fi
+
+# The built-in KISS TNC embeds the demodulator tables and screen strings from
+# the app's asset definition.  Those outputs are gitignored, so generate them
+# here before the firmware build (needs python3 on the host).
+if [[ "$PRESET" == "TNC" || "$PRESET" == "All" ]]; then
+  python3 App/apps/kisstnc/gen_assets.py \
+    App/apps/kisstnc/kisstnc_assets.bin App/apps/kisstnc/kisstnc_assets.h
 fi
 
 # Remember whether the script itself was started from an interactive terminal.

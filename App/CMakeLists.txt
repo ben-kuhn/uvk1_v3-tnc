@@ -161,6 +161,14 @@ enable_feature(ENABLE_FLASHLIGHT
 enable_feature(ENABLE_SPECTRUM
     app/spectrum.c
 )
+enable_feature(ENABLE_KISSTNC
+    app/tnc.c
+    app/tnc_assets.c
+    apps/kisstnc/kisstnc_app.c
+)
+if(ENABLE_KISSTNC)
+    target_compile_definitions(App INTERFACE FIRMWARE_BUILD)
+endif()
 enable_feature(ENABLE_BIG_FREQ)
 enable_feature(ENABLE_SMALL_BOLD)
 enable_feature(ENABLE_CUSTOM_MENU_LAYOUT)

@@ -38,6 +38,7 @@
 #ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
 #include "apps/app_menu.h"
 #endif
+#include "app/tnc.h"
 
 #include "audio.h"
 #include "board.h"
@@ -273,6 +274,13 @@ static void processFKeyFunction(const KEY_Code_t Key, const bool beep)
             break;
 
         case KEY_7:
+#if defined(ENABLE_KISSTNC)
+            if (!beep) {
+                APP_RunKissTnc();          // built-in KISS TNC
+                gRequestDisplayScreen = DISPLAY_MAIN;
+                break;
+            }
+#endif
             // F + 7 opens the overlay-apps menu when that support is built;
             // otherwise it launches the resident game (GAME); otherwise VOX.
 #if defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS) || defined(ENABLE_FEAT_F4HWN_GAME)
