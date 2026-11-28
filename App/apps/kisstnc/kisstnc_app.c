@@ -198,6 +198,8 @@ static struct {
     bool     tx2Ready, kIn2, kEsc2;    /* one pending host frame (tx2)             */
     bool     tx3Ready, kIn3, kEsc3;    /* a second pending host frame (tx3)        */
     uint16_t kLen, kLen2, kLen3, nLost;
+    uint16_t nRx, nTx;                 /* unique RX / transmitted frames        */
+    bool     conn;                     /* AX.25 link up (SABM/UA seen)         */
     uint8_t  rxHead, rxTail;            /* RX ring indices (RXQ is a power of two) */
     uint16_t houseEvery;               /* SLOTTIME, in samples (KISS 3)           */
     uint16_t dupLen;                   /* the last frame accepted: length, FCS, time */
@@ -211,7 +213,7 @@ static struct {
     uint32_t tBusy;                    /* last housekeeping slot with DCD busy */
     uint32_t tDup;
     uint32_t savedSqr3, savedSmpr3;
-    char     call[10];                 /* the last source heard                   */
+    char     peer[11];                 /* connected (or last worked) callsign     */
 } g;
 
 /* ---- freestanding helpers: GCC may turn loops into these calls (the host
@@ -230,9 +232,15 @@ void *memcpy(void *d, const void *s, size_t n) {
 __attribute__((noinline))
 static char *put(char *o,const char *s){ while(*s)*o++=*s++; return o; }
 static char *putu(char *o,uint32_t u){
-    if(u>99u) u=99u;
-    if(u>9u) *o++=(char)('0'+u/10u);
-    *o++=(char)('0'+u%10u);
+    if(u>9999u) u=9999u;
+    unsigned d=1000u;
+    bool lead=false;
+    while(d){
+        unsigned c=u/d;
+        u-=c*d;
+        if(c||lead||d==1u){ *o++=(char)('0'+c); lead=true; }
+        d/=10u;
+    }
     return o;
 }
 /* AX.25 address -> "N0CALL-7" was here; the last-heard display was cut. */
@@ -442,6 +450,8 @@ static uint16_t crc16(const uint8_t *f,uint16_t n){
 }
 
 static void draw(void);
+static void axAddr(const uint8_t *a,char *o);
+static void noteFrame(const uint8_t *f,uint16_t n,bool rx);
 
 static void promoteTx2(void){
     if(!g.tx2Ready) return;
@@ -494,6 +504,8 @@ static void transmit(void){
      * after each one; with the 1024-byte USB ring the whole window fits in
      * the TNC without the old first-frame loss. */
     for(;;){
+        g.nTx++;
+        noteFrame(f,n,false);
         uint16_t c2=crc16(f,n);
         f[n]=(uint8_t)c2; f[n+1u]=(uint8_t)(c2>>8);
         g.ones=0;
@@ -517,6 +529,39 @@ static void transmit(void){
     selectInput();
 }
 
+/* AX.25 address -> "N0CALL-7" (space-padded 6 characters + SSID byte). */
+static void axAddr(const uint8_t *a,char *o){
+    uint8_t i;
+    for(i=0;i<6u;i++){
+        char c=(char)(a[i]>>1);
+        if(c==' ') break;
+        *o++=c;
+    }
+    uint8_t ssid=(uint8_t)((a[6]>>1)&0x0Fu);
+    if(ssid){
+        *o++='-';
+        if(ssid>9u) *o++=(char)('0'+ssid/10u);
+        *o++=(char)('0'+ssid%10u);
+    }
+    *o='\0';
+}
+
+/* Track the link and the station it is with. SABM/SABME establish, UA
+ * confirms, DISC/DM/FRMR drop; otherwise remember the last source heard. */
+static void noteFrame(const uint8_t *f,uint16_t n,bool rx){
+    if(n<15u) return;
+    uint8_t c=f[14];
+    uint8_t t=(uint8_t)(c&0xEFu);
+    if(t==0x2Fu||t==0x6Fu||t==0x63u){          /* SABM, SABME, UA */
+        g.conn=true;
+        axAddr(rx?f+7:f+0,g.peer);
+    } else if(t==0x43u||t==0x0Fu||t==0x87u){   /* DISC, DM, FRMR */
+        g.conn=false;
+    } else if(!g.peer[0]){
+        axAddr(rx?f+7:f+0,g.peer);
+    }
+}
+
 /* ---- demodulator (APRS RX) ---- */
 static bool callChar(uint8_t c){ return (c>='A'&&c<='Z')||(c>='0'&&c<='9')||c==' '; }
 
@@ -532,6 +577,8 @@ static void accept(const sl_t *m){
                   * ~100 ms after the far end's ACK lost the first frame of
                   * every window; it needs time to recover its receiver. */
     if(!(n==g.dupLen && m->buf[n-1]==g.dupF1 && m->buf[n-2]==g.dupF0 && t-g.tDup<DUP_MS)){
+        g.nRx++;
+        noteFrame(m->buf,n,true);
         if(g.rxn<RXQ){
             frame_t *f=&g.rxq[g.rxTail];
             g.rxTail=(uint8_t)((g.rxTail+1u)&(RXQ-1u));
@@ -645,8 +692,14 @@ static void draw(void){
       while(t[w]) w++;
       A->print_inverse(t,40,0,true,true,(uint8_t)(40u+4u*w)); }
 
-    /* capsule + lost only: the level is locked (LVL_DEF) and the RX/TX frame
-     * counters were cut to buy the §6 one-keyup-per-window burst. */
+    /* counters and the station the link is with (or the last one worked) */
+    { char *p=putu(put(s,"rx "),g.nRx); p=putu(put(p," tx "),g.nTx); *p='\0';
+      A->print_normal(s,0,0,1); }
+    if(g.peer[0]){
+        char *p=put(s,g.conn?"conn ":"last ");
+        p=put(p,g.peer); *p='\0';
+        A->print_normal(s,0,0,2);
+    }
     if(g.nLost){ *putu(put(s,T(t,T_DROP)),g.nLost)='\0'; A->print_normal(s,0,0,3); }
     A->blit_status();
     A->blit_full();
