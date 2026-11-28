@@ -194,11 +194,13 @@ static struct {
     uint8_t  tail;                     /* TXTAIL, in flags (KISS 4)               */
     uint8_t  busyMax;                  /* busy slots before forcing housekeeping  */
     uint8_t  fullduplex;               /* KISS 5: nonzero = TX without CSMA       */
-    bool     quit, host, txReady, kIn, kEsc, redraw, sending, reinit;
+    bool     quit, host, txReady, kIn, kEsc, redraw, sending, reinit, rxOnly;
     bool     tx2Ready, kIn2, kEsc2;    /* one pending host frame (tx2)             */
     bool     tx3Ready, kIn3, kEsc3;    /* a second pending host frame (tx3)        */
     uint16_t kLen, kLen2, kLen3, nLost;
     uint16_t nRx, nTx;                 /* unique RX / transmitted frames        */
+    uint16_t nTo, nOv, nRe;            /* USB link events (serial_ctl)          */
+    int16_t  rssi;                     /* last heard frame's level, dBm         */
     bool     conn;                     /* AX.25 link up (SABM/UA seen)         */
     uint8_t  rxHead, rxTail;            /* RX ring indices (RXQ is a power of two) */
     uint16_t houseEvery;               /* SLOTTIME, in samples (KISS 3)           */
@@ -231,15 +233,14 @@ void *memcpy(void *d, const void *s, size_t n) {
 /* ---- formatting, no division ---- */
 __attribute__((noinline))
 static char *put(char *o,const char *s){ while(*s)*o++=*s++; return o; }
+static unsigned sub(uint32_t *v,uint32_t d){ unsigned q=0; while(*v>=d){ *v-=d; q++; } return q; }
 static char *putu(char *o,uint32_t u){
-    if(u>9999u) u=9999u;
-    unsigned d=1000u;
+    uint32_t p10[PLACE_LEN/4u];
+    g.A->asset_read(PLACE,p10,sizeof p10);
     bool lead=false;
-    while(d){
-        unsigned c=u/d;
-        u-=c*d;
-        if(c||lead||d==1u){ *o++=(char)('0'+c); lead=true; }
-        d/=10u;
+    for(unsigned i=0;i<PLACE_LEN/4u;i++){
+        unsigned c=sub(&u,p10[i]);
+        if(c||lead||i==PLACE_LEN/4u-1u){ *o++=(char)('0'+c); lead=true; }
     }
     return o;
 }
@@ -279,6 +280,9 @@ static uint16_t adcRead(void){
 static void usbState(void){
     uint8_t st=g.A->serial_ctl(APP_SERIAL_USB,0);
     g.host=(st&APP_SERIAL_HOST)!=0;
+    if(st&APP_SERIAL_TIMEOUT) g.nTo++;
+    if(st&APP_SERIAL_LOST)    g.nOv++;
+    if(st&APP_SERIAL_ENUM)    g.nRe++;
     if(st&(APP_SERIAL_TIMEOUT|APP_SERIAL_LOST|APP_SERIAL_ENUM)) g.redraw=true;
 }
 
@@ -471,7 +475,7 @@ static void promoteTx2(void){
 /* The host's frame on the air, then back to RX. */
 static void transmit(void){
     const app_api_t *A=g.A;
-    uint8_t st=A->tx_state();
+    uint8_t st=(uint8_t)(g.rxOnly?1u:A->tx_state());
     if(st){                                   /* TX not allowed right now */
         if(st==1){                            /* VFO/modulation lock: drop it */
             g.txReady=false; g.kIn=false; g.kLen=0;
@@ -579,6 +583,7 @@ static void accept(const sl_t *m){
     if(!(n==g.dupLen && m->buf[n-1]==g.dupF1 && m->buf[n-2]==g.dupF0 && t-g.tDup<DUP_MS)){
         g.nRx++;
         noteFrame(m->buf,n,true);
+        g.rssi=A->rssi_dbm();
         if(g.rxn<RXQ){
             frame_t *f=&g.rxq[g.rxTail];
             g.rxTail=(uint8_t)((g.rxTail+1u)&(RXQ-1u));
@@ -682,30 +687,63 @@ static void slice(sl_t *m,int32_t a,int32_t b){
  * was cut to buy KISS SLOTTIME/TXTAIL handling and the TX queue. ---- */
 static void draw(void){
     const app_api_t *A=g.A;
-    char s[24], t[TEXT_MAX];
+    char s[24], t[TEXT_MAX], *o;
     A->display_clear();
     A->status_clear();
-    A->print_inverse("KISS TNC",2,0,true,true,34);
-    /* one capsule: TX, USB or NO USB, 4 px per character */
-    { uint8_t k=g.sending?0u:g.host?1u:2u, w=0;
+    A->print_inverse(T(t,T_TITLE),2,0,true,true,34);
+    /* one capsule: TX, RX ONLY, USB or NO USB, 4 px per character */
+    { uint8_t k=g.sending?0u:g.rxOnly?1u:g.host?2u:3u, w=0;
       T(t,(uint16_t)(T_CAPS+k*T_CAPS_STRIDE));
       while(t[w]) w++;
       A->print_inverse(t,40,0,true,true,(uint8_t)(40u+4u*w)); }
+    A->draw_battery();
 
-    /* counters and the station the link is with (or the last one worked) */
-    { char *p=putu(put(s,"rx "),g.nRx); p=putu(put(p," tx "),g.nTx); *p='\0';
-      A->print_normal(s,0,0,1); }
-    if(g.peer[0]){
-        char *p=put(s,g.conn?"conn ":"last ");
-        p=put(p,g.peer); *p='\0';
+    o=putu(put(s,T(t,T_RX)),g.nRx);
+    *putu(put(o,T(t,T_TXN)),g.nTx)='\0';
+    A->print_normal(s,0,0,0);
+
+    if(g.peer[0]){                            /* "conn N0CALL-9 -89dBm" */
+        o=put(s,g.conn?"conn ":"last ");
+        o=put(o,g.peer); *o++=' ';
+        if(g.rssi<0){ *o++='-'; o=putu(o,(uint32_t)-g.rssi); } else o=putu(o,(uint32_t)g.rssi);
+        *put(o,T(t,T_DBM))='\0';
         A->print_normal(s,0,0,2);
     }
     if(g.nLost){ *putu(put(s,T(t,T_DROP)),g.nLost)='\0'; A->print_normal(s,0,0,3); }
+    if(g.nTo|g.nOv|g.nRe){                    /* "to 0 ov 0 re 1" */
+        o=putu(put(s,T(t,T_TO)),g.nTo);
+        o=putu(put(o,T(t,T_OV)),g.nOv);
+        *putu(put(o,T(t,T_RE)),g.nRe)='\0';
+        A->print_normal(s,0,0,5);
+    }
+    /* the RX frequency (10 Hz units) as MHz with 3 decimals (f >= 1 MHz) */
+    { char *e=putu(s,A->rx_freq())-2;
+      e[1]='\0';
+      for(uint8_t k=0;k<3u;k++,e--) e[0]=e[-1];
+      e[0]='.'; }
+    A->print_normal(s,0,0,4);
+    A->print_normal(T(t,T_KEYS),0,0,6);
     A->blit_status();
     A->blit_full();
 }
 
 static uint8_t cfg[2];       /* byte 0 speaker, 1 magic */
+
+/* ---- a test frame to the host (key 2): checks the USB link without RF.
+ * The frame is in the assets (APZK1, a blank source, UI, the info field);
+ * only the boot-message callsign is written into the source address. ---- */
+static void sendTest(void){
+    uint8_t f[TESTF_LEN];
+    char call[8];
+    g.A->asset_read(TESTF,f,TESTF_LEN);
+    g.A->boot_callsign(call,sizeof call);
+    if(call[0]){                              /* else NOCALL stays */
+        uint8_t i=0;
+        for(;i<6u && call[i];i++) f[7+i]=(uint8_t)(call[i]<<1);
+        for(;i<6u;i++) f[7+i]=(uint8_t)(' '<<1);
+    }
+    kissSend(f,TESTF_LEN);
+}
 
 /* ---- housekeeping, between frames: keys, frames to the host, TX, screen ---- */
 static void house(bool bz){
@@ -714,15 +752,14 @@ static void house(bool bz){
     if(key!=APP_KEY_INVALID && key!=g.prevKey){
         g.redraw=true;
         A->backlight_on();
-        if(key==APP_KEY_EXIT){
-            g.quit=true;         /* pure quit: no flash write on the exit path */
-        } else {
-            if(key==APP_KEY_1){
-                g.spk^=1u; A->audio_path(g.spk);
-                cfg[0]=g.spk; cfg[1]=CFG_MAGIC;
-                A->cfg_save(cfg,2);  /* staged on the change: kept across a switch-off */
-            }
+        if(key==APP_KEY_EXIT) g.quit=true;
+        else if(key==APP_KEY_1){
+            g.spk^=1u; A->audio_path(g.spk);
+            cfg[0]=g.spk; cfg[1]=CFG_MAGIC;
+            A->cfg_save(cfg,2);  /* staged on the change: kept across a switch-off */
         }
+        else if(key==APP_KEY_2) sendTest();
+        else if(key==APP_KEY_3) g.rxOnly=!g.rxOnly;
     }
     g.prevKey=key;
     if(g.quit) return;

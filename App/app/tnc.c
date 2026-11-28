@@ -26,6 +26,9 @@
 #include "misc.h"
 #include "ui/helper.h"
 #include "ui/ui.h"
+#include "ui/battery.h"
+#include "bitmaps.h"
+#include "driver/py25q16.h"
 
 extern void app_main(const app_api_t *api);
 
@@ -144,6 +147,29 @@ static void s_cfg_save(const uint8_t *buf, uint8_t len)
         s_cfg[i] = buf[i];
 }
 
+static uint32_t s_rx_freq(void) { return gRxVfo->pRX->Frequency; }
+
+static int16_t s_rssi(void) { return (int16_t)(BK4819_GetRSSI_dBm() + dBmCorrTable[gRxVfo->Band]); }
+
+static void s_battery_icon(void)
+{
+    UI_DrawBattery(gStatusLine + (LCD_WIDTH - (uint8_t)sizeof(BITMAP_BatteryLevel1)),
+                   gBatteryDisplayLevel, (uint8_t)gLowBatteryBlink);
+}
+
+static void s_boot_callsign(char *buf, uint8_t len)
+{
+    char raw[12]; uint8_t n = 0;
+    PY25Q16_ReadBuffer(SETTINGS_BOOT_MESSAGE_LINE1_ADDR, raw, sizeof(raw));
+    for (uint8_t i = 0; i < sizeof(raw) && (uint8_t)(n + 1) < len; i++) {
+        char c = raw[i];
+        if (c == '\0' || (uint8_t)c == 0xFFu) break;
+        if (c >= 'a' && c <= 'z') c -= 32;
+        if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '/') buf[n++] = c;
+    }
+    buf[n] = '\0';
+}
+
 static uint16_t s_asset(uint16_t off, void *buf, uint16_t len)
 {
     if (off >= tnc_assets_len)
@@ -211,6 +237,10 @@ static const app_api_t tnc_api = {
     .bk_write         = s_bk_write,
     .set_af           = s_set_af,
     .audio_path       = s_audio_path,
+    .rx_freq          = s_rx_freq,
+    .rssi_dbm         = s_rssi,
+    .draw_battery     = s_battery_icon,
+    .boot_callsign    = s_boot_callsign,
     .cfg_load         = s_cfg_load,
     .cfg_save         = s_cfg_save,
     .backlight_on     = BACKLIGHT_TurnOn,
