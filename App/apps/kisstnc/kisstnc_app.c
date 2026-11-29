@@ -233,7 +233,7 @@ void *memcpy(void *d, const void *s, size_t n) {
 /* ---- formatting, no division ---- */
 __attribute__((noinline))
 static char *put(char *o,const char *s){ while(*s)*o++=*s++; return o; }
-static unsigned sub(uint32_t *v,uint32_t d){ unsigned q=0; while(*v>=d){ *v-=d; q++; } return q; }
+static unsigned sub(uint32_t *v,uint32_t d){ unsigned q=0; if(!d) return 0; while(*v>=d){ *v-=d; q++; } return q; }
 static char *putu(char *o,uint32_t u){
     uint32_t p10[PLACE_LEN/4u];
     g.A->asset_read(PLACE,p10,sizeof p10);

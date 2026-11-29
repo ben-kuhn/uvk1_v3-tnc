@@ -52,6 +52,10 @@ fi
 if [[ "$PRESET" == "TNC" || "$PRESET" == "All" ]]; then
   python3 App/apps/kisstnc/gen_assets.py \
     App/apps/kisstnc/kisstnc_assets.bin App/apps/kisstnc/kisstnc_assets.h
+  # The built-in app embeds the pack; regenerate its const array so its asset
+  # offsets always match the header the app compiles against.
+  python3 App/apps/kisstnc/gen_resident.py \
+    App/apps/kisstnc/kisstnc_assets.bin App/app/tnc_assets.c
 fi
 
 # Remember whether the script itself was started from an interactive terminal.
