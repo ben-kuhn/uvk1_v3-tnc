@@ -4,6 +4,12 @@
 
 # F4HWN firmware port for the UV-K1 and UV-K5 V3 using the PY32F071 MCU
 
+> [!IMPORTANT]
+> This fork is **TNC-only**. It builds the built-in KISS TNC edition and does
+> not include the upstream editions, the overlay app set, or their optional
+> subsystems. The upstream sections below are kept for attribution and
+> reference; only the [KISS TNC](#kiss-tnc-this-fork) build applies here.
+
 This repository is a fork of the [F4HWN custom firmware](https://github.com/armel/uv-k5-firmware-custom), who was a fork of [Egzumer custom firmware](https://github.com/egzumer/uv-k5-firmware-custom). It extends the work done for the UV-K5 V1, based on the DP32G030 MCU, and adapts it to the newer UV-K1 and UV-K5 V3 built around the PY32F071 MCU. It is the result of the joint work of [@muzkr](https://github.com/muzkr) and [@armel](https://github.com/armel).
 
 A big thanks to DualTachyon, who paved the way by releasing the very first open-source [firmware](https://github.com/DualTachyon/uv-k5-firmware) for the UV-K5 V1. None of this would have been possible without that initial work !
@@ -91,6 +97,9 @@ Special thanks to Jean-Cyrille F6IWW (3 times), Fabrice 14RC123, Olivier 14RC206
 * [License](#license)
 
 ## Main features and improvements from F4HWN
+
+> The descriptions below are the upstream firmware's. This fork does not build
+> those editions: see [KISS TNC](#kiss-tnc-this-fork) for what it does include.
 
 ### Fusion edition
 
@@ -508,10 +517,9 @@ But, they are nice toys for the price, fun to play with.
 
 ## Compiling and Building from Docker
 
-This project provides a Docker-based build system for the UV-K1 and UV-K5 V3.
-Everything is handled through the `compile-firmware.sh` helper script. Fusion is
-the default generic preset, while specialized builds are generated in their own
-`build/<Preset>` directories.
+This fork provides the Docker-based build system for its single TNC edition.
+Everything is handled through the `compile-firmware.sh` helper script; the
+output goes to `build/TNC/`.
 
 ### Prerequisites
 
@@ -533,19 +541,13 @@ The script `compile-firmware.sh`:
 ./compile-firmware.sh [Preset] [extra CMake options]
 ```
 
-The default preset is **Fusion**. Available presets are:
-
-- **Custom**
-- **Fusion**
-- **Service**
-- **All** (Fusion and Service)
+The only preset is **TNC** (also the default). `All` builds the same image.
 
 Examples:
 
 ```bash
 ./compile-firmware.sh
-./compile-firmware.sh Fusion
-./compile-firmware.sh Service
+./compile-firmware.sh TNC
 ./compile-firmware.sh All
 ```
 
@@ -557,7 +559,7 @@ These are forwarded directly to `cmake --preset` inside the container.
 Examples:
 
 ```bash
-./compile-firmware.sh Service -DENABLE_VOX=OFF
+./compile-firmware.sh TNC -DENABLE_DEBUG=ON
 ./compile-firmware.sh Fusion -DENABLE_FEAT_F4HWN_GAME=ON
 ./compile-firmware.sh Fusion -DSQL_TONE=600
 ```

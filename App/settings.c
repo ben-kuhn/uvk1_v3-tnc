@@ -21,7 +21,9 @@
 #ifdef ENABLE_FMRADIO
     #include "app/fm.h"
 #endif
+#ifdef ENABLE_FMRADIO
 #include "driver/bk1080.h"
+#endif
 #include "driver/bk4819.h"
 #include "driver/py25q16.h"
 #include "misc.h"

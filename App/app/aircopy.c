@@ -27,7 +27,9 @@
 #include "driver/crc.h"
 #include "driver/eeprom.h"
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
+#ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
 #include "driver/mb_flash.h"
+#endif
 #endif
 #include "driver/system.h"
 #include "frequencies.h"
@@ -41,7 +43,9 @@
 #include <string.h>
 
 #ifdef ENABLE_FEAT_F4HWN_K5VIEWER
+#ifdef ENABLE_FEAT_F4HWN_K5VIEWER
 #include "k5viewer.h"
+#endif
 #endif
 
 static const uint16_t Obfuscation[8] = { 0x6C16, 0xE614, 0x912E, 0x400D, 0x3521, 0x40D5, 0x0313, 0x80E9 };

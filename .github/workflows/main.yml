@@ -14,9 +14,8 @@ jobs:
 
     - name: Compile firmware
       run: |
-        chmod +x compile-firmware.sh compile-app.sh
-        ./compile-firmware.sh All
-        ./compile-app.sh All
+        chmod +x compile-firmware.sh
+        ./compile-firmware.sh TNC
 
     - name: Upload artifacts
       uses: actions/upload-artifact@v4
@@ -24,4 +23,3 @@ jobs:
         name: firmware-artifact
         path: |
           build/*/*.bin
-          build/Apps/*.app

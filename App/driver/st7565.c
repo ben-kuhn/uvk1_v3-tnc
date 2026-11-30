@@ -24,7 +24,9 @@
 #include "driver/st7565.h"
 #include "driver/system.h"
 #include "misc.h"
+#ifdef ENABLE_FEAT_F4HWN_K5VIEWER
 #include "k5viewer.h"
+#endif
 
 #define SPIx SPI1
 

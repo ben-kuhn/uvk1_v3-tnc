@@ -29,7 +29,10 @@ def cdefine(header, name):
                 return int(m.group(1), 0)
     sys.exit(f"{header}: #define {name} not found")
 
-ASSET_MAX = cdefine("app_overlay.h", "APP_ASSET_MAX")
+# Asset pack size limit.  The overlay apps read their pack from external flash;
+# the built-in KISS TNC embeds it in the firmware, so this is only the sanity
+# bound gen_assets.py checks (the old overlay zone size).
+ASSET_MAX = 0x1000
 
 class Assets:
     def __init__(self, guard):

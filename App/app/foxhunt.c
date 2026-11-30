@@ -23,7 +23,9 @@
 #endif
 
 #ifdef ENABLE_FEAT_F4HWN_K5VIEWER
+#ifdef ENABLE_FEAT_F4HWN_K5VIEWER
 #include "k5viewer.h"
+#endif
 #endif
 
 #include "settings.h"

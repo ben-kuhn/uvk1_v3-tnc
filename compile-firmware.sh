@@ -17,16 +17,16 @@ set -euo pipefail
 # ---------------------------------------------
 
 IMAGE=uvk1-uvk5v3
-RELEASE_PRESETS=(Fusion Transfer FieldOps Labs Max TNC)
+RELEASE_PRESETS=(TNC)
 FLASH_LIMIT=$((118 * 1024))
 RAM_LIMIT=$((16 * 1024))
 
-PRESET=${1:-Fusion}
+PRESET=${1:-TNC}
 shift || true  # remove preset from arguments if present
 
 # Match compile-app.sh: accept either capitalization for the aggregate target.
 if [[ "$PRESET" == [Aa][Ll][Ll] ]]; then
-  PRESET=All
+  PRESET=TNC
 fi
 
 # Any remaining args will be treated as CMake cache variables
@@ -35,9 +35,9 @@ EXTRA_ARGS=("$@")
 # ---------------------------------------------
 # Validate preset name
 # ---------------------------------------------
-if [[ ! "$PRESET" =~ ^(Custom|Fusion|Transfer|FieldOps|Labs|Max|Fusion_|Service_|TNC|All)$ ]]; then
+if [[ ! "$PRESET" =~ ^(TNC|All)$ ]]; then
   echo "❌ Unknown preset: '$PRESET'"
-  echo "Valid presets are: Custom, Fusion, Transfer, FieldOps, Labs, Max, Fusion_, Service_, TNC, All"
+  echo "Valid presets are: TNC, All"
   exit 1
 fi
 

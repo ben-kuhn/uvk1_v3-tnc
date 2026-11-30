@@ -27,7 +27,9 @@
 #include "app/scanner.h"
 #include "bitmaps.h"
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT_HOT_CFG
+#ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
 #include "driver/mb_flash.h"
+#endif
 #endif
 #include "driver/keyboard.h"
 #include "driver/st7565.h"
@@ -42,7 +44,9 @@
 #include "ui/menu.h"
 #endif
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT_HOT_CFG
+#ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
 #include "ui/multiboot.h"
+#endif
 #endif
 #include "ui/ui.h"
 #include "ui/status.h"

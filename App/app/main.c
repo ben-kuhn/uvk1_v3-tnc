@@ -29,7 +29,9 @@
 #include "app/scanner.h"
 
 #ifdef ENABLE_SPECTRUM
+#ifdef ENABLE_SPECTRUM
 #include "app/spectrum.h"
+#endif
 #endif
 
 #if defined(ENABLE_FEAT_F4HWN_GAME) && !defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
