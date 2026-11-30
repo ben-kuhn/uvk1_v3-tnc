@@ -27,16 +27,18 @@ a whole window without fighting the firmware for RAM.
 - Build: `./compile-firmware.sh TNC` (Docker), output
   `build/TNC/f4hwn.tnc.bin`.
 - The TNC edition keeps normal FM voice operation, the VFO and memories, the
-  band presets, the menu and the UI. RAM: about 10.6 KiB of the 16 KiB used,
-  ~5.4 KiB free; the image is 77,960 bytes.
+  band presets, the menu and the UI. RAM: about 10.75 KiB of the 16 KiB used,
+  ~5.25 KiB free; the image is 77,952 bytes.
 - Screen: `KISS TNC` with the TX / RX-only / USB capsule and the battery; RX
   and TX frame counters; the connected (or last worked) station with RSSI; the
   drop counter; the VFO frequency; USB `to/ov/re` events. Keys: `1` speaker,
   `2` USB test frame (no RF), `3` RX-only, `EXIT` quits.
-- TNC: 1024-byte USB receive ring, 330-byte frame buffers (N1 up to 256), one
-  keyup carries the queued window (KISS 6) with TXDELAY flags before each
-  frame, p-persistence / slottime / TXTAIL honoured. TX level is locked at the
-  calibrated deviation (3.597 kHz at 1500 Hz) with +4 twist.
+- TNC: 1024-byte USB receive ring and an 8-slot frame pool shared by RX and
+  TX, so it holds a full mod-8 window (7 I-frames) plus the RR whatever
+  `MAXFRAME` the far BBS uses. One keyup carries the staged window (KISS 6)
+  with a TXDELAY flag run before every frame; p-persistence / slottime /
+  TXTAIL are honoured. TX level is locked at the calibrated deviation
+  (3.597 kHz at 1500 Hz) with +4 twist.
 - Flashing: UV Studio (DFU), or with no browser at all:
   `python3 tools/serialtool/cli.py flash --port /dev/ttyACM0 build/TNC/f4hwn.tnc.bin`
   (Python 3 + pyserial). It sends the bootloader's own version in the `0x0530`
@@ -46,9 +48,10 @@ a whole window without fighting the firmware for RAM.
 ### What was removed, and why
 
 The TNC needs RAM, not flash. A resident modem has to hold a 1024-byte USB
-receive ring (the stock build uses 256), three 330-byte transmit slots, a
-four-frame receive queue and the demodulator's slicers, and it runs on the
-firmware's stack instead of inside an overlay's 4 KiB window. The optional
+receive ring (the stock build uses 256), eight 330-byte frame slots shared by
+RX and TX (a full 7-frame window plus the ACK) and the demodulator's slicers,
+and it runs on the firmware's stack instead of inside an overlay's 4 KiB
+window. The optional
 subsystems below were traded away to pay for that RAM and because they do not
 serve a packet station.
 

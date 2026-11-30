@@ -17,7 +17,7 @@ import os, shutil, struct, subprocess, sys, tempfile, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.dirname(HERE)
 APPS = os.path.dirname(APP)
-sys.path.insert(0, os.path.join(APPS, 'aprsrx', 'test'))
+sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 from ax25 import test_frames, crc16, build
 from model_rx import channel, sine_wave, run, FS_SIM
@@ -168,6 +168,20 @@ changes = {(t - t_start) // CYC_PER_BIT - 1 for t, _ in tones[1:]}
 nbits = (tx[1] - t_start) // CYC_PER_BIT
 frames, lead = hdlc_decode([0 if k in changes else 1 for k in range(nbits)])
 check('TX KISS TXDELAY 30 (300 ms) -> 45 flags', lead == 45, 'lead %d' % lead)
+
+# An 8-frame burst (RR + a 7-frame window) must leave in one keyup whatever the
+# far BBS's MAXFRAME is: the pool holds it, not a fixed 3-slot queue.
+burst = [build('N0CALL-7', dst='APDR16', info=('B%d ' % i) + 'x' * 24) for i in range(8)]
+host = b''.join(kiss(f[:-2]) for f in burst)
+got, tones, tx, _ = tx_case(host, idle_s=20.0)
+check('TX 8-frame burst: keyed once', len(tx) == 2, 'tx events %d' % len(tx))
+if len(tx) >= 2:
+    t_start = tones[0][0]
+    changes = {(t - t_start) // CYC_PER_BIT - 1 for t, _ in tones[1:]}
+    nbits = (tx[1] - t_start) // CYC_PER_BIT
+    frames, lead = hdlc_decode([0 if k in changes else 1 for k in range(nbits)])
+    check('TX 8-frame burst: all 8 in order', frames == burst,
+          'got %d frames' % len(frames))
 
 # ---- key 2: test frame to the host ---------------------------------------------
 def addr7(call, last):
