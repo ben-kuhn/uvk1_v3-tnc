@@ -8,6 +8,40 @@ This repository is a fork of the [F4HWN custom firmware](https://github.com/arme
 
 A big thanks to DualTachyon, who paved the way by releasing the very first open-source [firmware](https://github.com/DualTachyon/uv-k5-firmware) for the UV-K5 V1. None of this would have been possible without that initial work !
 
+# KISS TNC (this fork)
+
+This fork adds a **built-in KISS TNC** for the UV-K1 and UV-K5 V3: a 1200 baud
+Bell 202 AFSK modem on the VFO with KISS framing over the radio's USB CDC port,
+for APRSdroid, PAT/Winlink through [tncd](https://github.com/ben-kuhn/tncd),
+XASTIR, and anything else that speaks KISS. It is a resident firmware app
+(F+7), not one of the 4 KiB overlay apps, so it can hold full AX.25 frames and
+a whole window without fighting the firmware for RAM.
+
+- Build: `./compile-firmware.sh TNC` (Docker), output
+  `build/TNC/f4hwn.tnc.bin`.
+- The TNC edition keeps normal FM voice operation and the UI. It removes the
+  optional systems to make room: broadcast FM, spectrum, VOX, dual watch,
+  K5Viewer/RF Log, QR codes, Audio Scope, the scan extras, and the
+  overlay-apps/multiboot subsystem (its 4 KiB overlay RAM now holds the TNC's
+  buffers). RAM: about 10.9 KiB used of 16 KiB, ~5.5 KiB free.
+- Screen: `KISS TNC` with the TX / RX-only / USB capsule and the battery; RX
+  and TX frame counters; the connected (or last worked) station with RSSI; the
+  drop counter; the VFO frequency; USB `to/ov/re` events. Keys: `1` speaker,
+  `2` USB test frame (no RF), `3` RX-only, `EXIT` quits.
+- TNC: 1024-byte USB receive ring, 330-byte frame buffers (N1 up to 256), one
+  keyup carries the queued window (KISS 6) with TXDELAY flags before each
+  frame, p-persistence / slottime / TXTAIL honoured. TX level is locked at the
+  calibrated deviation (3.597 kHz at 1500 Hz) with +4 twist.
+- Flashing: UV Studio (DFU), or with no browser at all:
+  `python3 tools/serialtool/cli.py flash --port /dev/ttyACM0 build/TNC/f4hwn.tnc.bin`
+  (Python 3 + pyserial). It sends the bootloader's own version in the `0x0530`
+  handshake, which the stock updater path does not, and writes the raw app
+  image.
+
+The AX.25 link layer (window, PACLEN, retransmissions) lives in the host
+bridge, e.g. tncd; the radio is the modem. The demodulator and modulator are
+the APRS RX/TX ones by Johan Denoyer F4WAT and Armel F4HWN.
+
 # A note for developers who intend to fork this project
 
 This firmware is distributed under the Apache 2.0 License, carrying forward the original copyright of DualTachyon, whose work laid the foundation for the UV-K5 open-source ecosystem.
@@ -46,6 +80,7 @@ Special thanks to Jean-Cyrille F6IWW (3 times), Fabrice 14RC123, Olivier 14RC206
 
 ## Table of Contents
 
+* [KISS TNC (this fork)](#kiss-tnc-this-fork)
 * [Main features and improvements from F4HWN](#main-features-and-improvements-from-f4hwn)
 * [Main Features from Egzumer](#main-features-from-egzumer)
 * [Manual](#manual)
