@@ -16,10 +16,11 @@ A big thanks to DualTachyon, who paved the way by releasing the very first open-
 
 # KISS TNC (this fork)
 
-This fork adds a **built-in KISS TNC** for the UV-K1 and UV-K5 V3: a 1200 baud
+This fork adds a proper **built-in KISS TNC** for the UV-K1 and UV-K5 V3: 
+The app version is full of APRSisms and only works for APRS, the most boring
+application of AX.25.  The TNC is based on the loadable app and has a 1200 baud
 Bell 202 AFSK modem on the VFO with KISS framing over the radio's USB CDC port,
-for APRSdroid, PAT/Winlink through [tncd](https://github.com/ben-kuhn/tncd),
-XASTIR, and anything else that speaks KISS. It is a resident firmware app
+for any host applicaiton that speaks KISS. It is a resident firmware app
 (F+7), not one of the 4 KiB overlay apps, so it can hold full AX.25 frames and
 a whole window without fighting the firmware for RAM.
 
