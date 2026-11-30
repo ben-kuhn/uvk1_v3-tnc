@@ -91,7 +91,7 @@ USB_MEM_ALIGNX uint8_t read_buffer[128];
 
 static cdc_acm_rx_buf_t client_rx_buf = {0};
 
-#ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
+#if defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS) || defined(ENABLE_KISSTNC)
 /* Bytes received since boot (overlay apps detect a lapped ring with it) and
  * host configurations since boot (each enumeration counts one). */
 volatile uint32_t cdc_acm_rx_total = 0;
@@ -108,7 +108,7 @@ volatile bool ep_tx_busy_flag = false;
 
 void usbd_configure_done_callback(void)
 {
-#ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
+#if defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS) || defined(ENABLE_KISSTNC)
     cdc_acm_config_count++;
 #endif
     /* setup first out ep read transfer */
@@ -121,7 +121,7 @@ void usbd_cdc_acm_bulk_out(uint8_t ep, uint32_t nbytes)
     if (nbytes && rx_buf->buf)
     {
         const uint8_t *buf = read_buffer;
-#ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
+#if defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS) || defined(ENABLE_KISSTNC)
         cdc_acm_rx_total += nbytes;
 #endif
         uint32_t pointer = *rx_buf->write_pointer;
@@ -221,7 +221,7 @@ void cdc_acm_data_send_with_dtr_async(const uint8_t *buf, uint32_t size)
     }
 }
 
-#ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
+#if defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS) || defined(ENABLE_KISSTNC)
 /* Overlay apps: start a send the caller waits for (ep_tx_busy_flag clears when
  * the host has taken it).  Whatever a timed-out send left in the FIFO is
  * cancelled first.  Unlike cdc_acm_data_send_with_dtr, a host that is slow to

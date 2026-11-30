@@ -97,7 +97,7 @@ void cdc_acm_init(cdc_acm_rx_buf_t rx_buf);
 void cdc_acm_data_send_with_dtr(const uint8_t *buf, uint32_t size);
 void cdc_acm_data_send_with_dtr_async(const uint8_t *buf, uint32_t size);
 
-#ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
+#if defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS) || defined(ENABLE_KISSTNC)
 /* Overlay-app serial port (app_overlay.c). */
 #include <stdbool.h>
 extern volatile bool     ep_tx_busy_flag;

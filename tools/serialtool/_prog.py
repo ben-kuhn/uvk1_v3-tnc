@@ -28,7 +28,8 @@ class Programmer:
     def __init__(self, ser: Serial, fw_image: bytes, bl_ver: str):
         self._ser = ser
         self._fw_image = fw_image
-        self.bl_ver = bl_ver
+        self.bl_ver = bl_ver          # expected version (CLI check; may be '?')
+        self.dev_bl_ver = ""          # version reported by the bootloader
         self._state = _Init(self)
         # self._state = _Logging(self)
 
@@ -133,8 +134,9 @@ class _Init(_State):
         print("Device detected")
 
         bl_ver = _Init.get_bl_ver(msg)
+        self.prog.dev_bl_ver = bl_ver
         bl_ver2 = self.prog.bl_ver
-        if "*" != bl_ver2 and bl_ver != bl_ver2:
+        if bl_ver2 not in ("*", "?") and bl_ver != bl_ver2:
             print(
                 "!!! WARNING: BL version does not match! Expecting {}, actually {}".format(
                     bl_ver2, bl_ver
@@ -174,7 +176,9 @@ class _Handshake(_State):
     def __init__(self, prog):
         super().__init__(prog)
 
-        bl_ver = prog.bl_ver
+        # The bootloader only accepts the version it reported itself.  Send
+        # that, not the CLI's expectation (whose default is '?').
+        bl_ver = prog.dev_bl_ver or prog.bl_ver
         if len(bl_ver) > 4:
             bl_ver = bl_ver[:4]
         self.bl_ver = bl_ver

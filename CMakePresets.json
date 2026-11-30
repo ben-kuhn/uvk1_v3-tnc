@@ -159,6 +159,31 @@
             }
         },
         {
+            "name": "TNC",
+            "inherits": "Fusion",
+            "cacheVariables": {
+                "ENABLE_KISSTNC": true,
+                "ENABLE_FEAT_F4HWN_MULTIBOOT": false,
+                "ENABLE_FEAT_F4HWN_MULTIBOOT_HOT_CFG": false,
+                "ENABLE_FEAT_F4HWN_MULTIBOOT_OVERLAY": false,
+                "ENABLE_FMRADIO": false,
+                "ENABLE_SPECTRUM": false,
+                "ENABLE_VOX": false,
+                "ENABLE_FEAT_F4HWN_FULL_WATCH": false,
+                "ENABLE_FEAT_F4HWN_K5VIEWER": false,
+                "ENABLE_FEAT_F4HWN_RXTX_LOG": false,
+                "ENABLE_FEAT_F4HWN_RXTX_LOG_K5VIEWER": false,
+                "ENABLE_FEAT_F4HWN_QRCODE": false,
+                "ENABLE_FEAT_F4HWN_AUDIO_SCOPE": false,
+                "ENABLE_FEAT_F4HWN_SCAN_PROGRESS": false,
+                "ENABLE_FEAT_F4HWN_SCAN_FASTER": false,
+                "ENABLE_FEAT_F4HWN_SCAN_RSSI": false,
+                "ENABLE_FEAT_F4HWN_SCAN_SUBAUDIBLE": false,
+                "EDITION_STRING": "TNC",
+                "TARGET": "f4hwn.tnc"
+            }
+        },
+        {
             "name": "FieldOps",
             "inherits": "Fusion",
             "cacheVariables": {
@@ -287,6 +312,10 @@
         {
             "name": "Fusion",
             "configurePreset": "Fusion"
+        },
+        {
+            "name": "TNC",
+            "configurePreset": "TNC"
         },
         {
             "name": "Transfer",
