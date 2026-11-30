@@ -16,21 +16,19 @@ A big thanks to DualTachyon, who paved the way by releasing the very first open-
 
 # KISS TNC (this fork)
 
-This fork adds a proper **built-in KISS TNC** for the UV-K1 and UV-K5 V3: 
+This fork adds a proper **built-in KISS TNC** for the UV-K1 and UV-K5 V3.
 The app version is full of APRSisms and only works for APRS, the most boring
-application of AX.25.  The TNC is based on the loadable app and has a 1200 baud
+application of AX.25. The TNC is based on the loadable app and has a 1200 baud
 Bell 202 AFSK modem on the VFO with KISS framing over the radio's USB CDC port,
-for any host applicaiton that speaks KISS. It is a resident firmware app
+for any host application that speaks KISS. It is a resident firmware app
 (F+7), not one of the 4 KiB overlay apps, so it can hold full AX.25 frames and
 a whole window without fighting the firmware for RAM.
 
 - Build: `./compile-firmware.sh TNC` (Docker), output
   `build/TNC/f4hwn.tnc.bin`.
-- The TNC edition keeps normal FM voice operation and the UI. It removes the
-  optional systems to make room: broadcast FM, spectrum, VOX, dual watch,
-  K5Viewer/RF Log, QR codes, Audio Scope, the scan extras, and the
-  overlay-apps/multiboot subsystem (its 4 KiB overlay RAM now holds the TNC's
-  buffers). RAM: about 10.9 KiB used of 16 KiB, ~5.5 KiB free.
+- The TNC edition keeps normal FM voice operation, the VFO and memories, the
+  band presets, the menu and the UI. RAM: about 10.6 KiB of the 16 KiB used,
+  ~5.4 KiB free; the image is 77,960 bytes.
 - Screen: `KISS TNC` with the TX / RX-only / USB capsule and the battery; RX
   and TX frame counters; the connected (or last worked) station with RSSI; the
   drop counter; the VFO frequency; USB `to/ov/re` events. Keys: `1` speaker,
@@ -44,6 +42,31 @@ a whole window without fighting the firmware for RAM.
   (Python 3 + pyserial). It sends the bootloader's own version in the `0x0530`
   handshake, which the stock updater path does not, and writes the raw app
   image.
+
+### What was removed, and why
+
+The TNC needs RAM, not flash. A resident modem has to hold a 1024-byte USB
+receive ring (the stock build uses 256), three 330-byte transmit slots, a
+four-frame receive queue and the demodulator's slicers, and it runs on the
+firmware's stack instead of inside an overlay's 4 KiB window. The optional
+subsystems below were traded away to pay for that RAM and because they do not
+serve a packet station.
+
+| Removed | Why |
+| --- | --- |
+| Overlay apps and Multiboot | The 4 KiB overlay window and the external-flash firmware slots are not needed: the TNC is resident (F+7) and this fork ships one image. This also removes the app loader and menu, and the 39-app bundle and its packer. |
+| Broadcast FM (FM radio and the BK1080 driver) | Separate from FM voice; it only served the broadcast receiver. |
+| Spectrum analyzer | A receive-screen tool, not part of the packet path. |
+| VOX | The TNC keys the transmitter per frame; an audio-driven second keying trigger is unwanted on a shared packet channel. |
+| Full Watch (dual watch) | A packet link is half-duplex on the tuned VFO; a second receiver or priority channel fights the modem's receive and transmit timing. |
+| K5Viewer | The USB CDC port belongs to KISS while the TNC runs; screen mirroring and remote keyboard would compete for it. |
+| RF Log (and the K5Viewer log) | Not used by the TNC; it costs flash, a menu and settings. |
+| QR codes and Audio Scope | Screen extras with no role in packet operation. |
+| Scan enhancements (progress, faster, RSSI, subaudible) | Scanning is not this build's job; removing the extras saves code and menu entries. |
+| The upstream editions and their presets | Fusion, Service, Labs and the rest are replaced by the single TNC preset; the fork builds and flashes only the TNC image. |
+
+What stays: FM voice, the VFO and memories, band presets, the menu and UI,
+boot logo, audio settings, and the base channel scan.
 
 The AX.25 link layer (window, PACLEN, retransmissions) lives in the host
 application that speaks KISS; the radio is the modem. The demodulator and
