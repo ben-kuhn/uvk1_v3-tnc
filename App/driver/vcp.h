@@ -22,7 +22,14 @@
 #include <stdbool.h>
 #include "usb_config.h"
 
-#define VCP_RX_BUF_SIZE 1024   /* power of two: readers mask */
+/* The built-in KISS TNC needs room for a full window of full-size frames;
+ * every other build keeps the original 256-byte ring (the overlay-app ABI
+ * and its uint8_t indexes assume it). */
+#if defined(ENABLE_KISSTNC)
+#define VCP_RX_BUF_SIZE 1024
+#else
+#define VCP_RX_BUF_SIZE 256
+#endif
 
 extern uint8_t VCP_RxBuf[VCP_RX_BUF_SIZE];
 extern volatile uint32_t VCP_RxBufPointer;

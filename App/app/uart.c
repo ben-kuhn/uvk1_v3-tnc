@@ -754,7 +754,12 @@ bool UART_IsCommandAvailable(uint32_t Port)
 #if defined(ENABLE_USB)
     else if (Port == UART_PORT_VCP)
     {
+#if defined(ENABLE_KISSTNC)
+        /* 1024-byte ring: the ISR can leave the pointer at the ring size */
         DmaLength = VCP_RxBufPointer & (sizeof(VCP_RxBuf) - 1u);
+#else
+        DmaLength = VCP_RxBufPointer;
+#endif
         ReadBuf = VCP_RxBuf;
         ReadBufSize = sizeof(VCP_RxBuf);
         pReadPointer = &VCP_ReadIndex;
