@@ -39,8 +39,8 @@ a whole window without fighting the firmware for RAM.
   image.
 
 The AX.25 link layer (window, PACLEN, retransmissions) lives in the host
-bridge, e.g. tncd; the radio is the modem. The demodulator and modulator are
-the APRS RX/TX ones by Johan Denoyer F4WAT and Armel F4HWN.
+application that speaks KISS; the radio is the modem. The demodulator and
+modulator are the APRS RX/TX ones by Johan Denoyer F4WAT and Armel F4HWN.
 
 # A note for developers who intend to fork this project
 
