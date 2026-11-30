@@ -62,7 +62,7 @@ serve a packet station.
 | K5Viewer | The USB CDC port belongs to KISS while the TNC runs; screen mirroring and remote keyboard would compete for it. |
 | RF Log (and the K5Viewer log) | Not used by the TNC; it costs flash, a menu and settings. |
 | QR codes and Audio Scope | Screen extras with no role in packet operation. |
-| Scan enhancements (progress, faster, RSSI, subaudible) | Scanning is not this build's job; removing the extras saves code and menu entries. |
+| Scan enhancements (progress, faster, RSSI, subaudible) | Packet work does not need the scan extras; the core channel scan remains. |
 | The upstream editions and their presets | Fusion, Service, Labs and the rest are replaced by the single TNC preset; the fork builds and flashes only the TNC image. |
 
 What stays: FM voice, the VFO and memories, band presets, the menu and UI,
