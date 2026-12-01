@@ -279,6 +279,13 @@ void APP_RunKissTnc(void)
 
     app_main(&tnc_api);
 
+    /* The app owned the keyboard and consumed the F key's release, so the
+     * main loop's GENERIC_Key_F() never toggled the function latch off.
+     * Without this, F+ shortcuts stay latched dead until a power cycle. */
+    gWasFKeyPressed = false;
+    gKeyInputCountdown = 0;
+    gUpdateDisplay = true;
+
     /* Drop whatever the app left unread so the command parser cannot see KISS
      * fragments, then hand the radio back exactly as it was. */
     s_flush();
