@@ -277,11 +277,12 @@ static void processFKeyFunction(const KEY_Code_t Key, const bool beep)
 
         case KEY_7:
 #if defined(ENABLE_KISSTNC)
-            if (!beep) {
-                APP_RunKissTnc();          // built-in KISS TNC
-                gRequestDisplayScreen = DISPLAY_MAIN;
-                break;
-            }
+            /* Do not gate this on !beep: the F+6 power change queues its
+             * key beep, so a following F+7 would be silently skipped. The
+             * TNC launch is a user action, not a beep-path action. */
+            APP_RunKissTnc();          // built-in KISS TNC
+            gRequestDisplayScreen = DISPLAY_MAIN;
+            break;
 #endif
             // F + 7 opens the overlay-apps menu when that support is built;
             // otherwise it launches the resident game (GAME); otherwise VOX.

@@ -830,6 +830,10 @@ static void listen(void){
 __attribute__((section(".text.entry"),used))
 void app_main(const app_api_t *api){
     frame_t pool[FRAME_POOL];   /* shared RX/TX slots (stack; the link is half-duplex) */
+    /* The overlay loader zeroed the app's memory at every launch; this app is
+     * resident, so reset its state here. Without this, g.quit stays true from
+     * the previous EXIT and the next launch's listen() returns immediately. */
+    memset(&g, 0, sizeof g);
     g.A=api; g.pool=pool; g.txSlot=0xFFu;
     g.txFlags=TXDELAY_DEF; g.tail=TAIL_DEF; g.persist=P_DEF;
     g.houseEvery=SLOT_DEF*96u;  /* 50 ms between housekeeping slots */
