@@ -3,6 +3,15 @@ name: Build Firmware
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  ARM_GCC_VERSION: 13.3.rel1
 
 jobs:
   build:
@@ -10,16 +19,69 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
+
+    - name: Install build tools
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends cmake ninja-build xz-utils
+
+    - name: Cache ARM GNU toolchain
+      id: cache-arm
+      uses: actions/cache@v4
+      with:
+        path: ~/arm-gnu-toolchain-${{ env.ARM_GCC_VERSION }}-x86_64-arm-none-eabi
+        key: arm-gnu-toolchain-${{ env.ARM_GCC_VERSION }}-x86_64
+
+    - name: Install ARM GNU toolchain
+      if: steps.cache-arm.outputs.cache-hit != 'true'
+      run: |
+        TARBALL=arm-gnu-toolchain-${ARM_GCC_VERSION}-x86_64-arm-none-eabi.tar.xz
+        URL=https://armkeil.blob.core.windows.net/developer/Files/downloads/gnu/${ARM_GCC_VERSION}/binrel/${TARBALL}
+        curl -fL -o "/tmp/${TARBALL}" "$URL"
+        tar -xf "/tmp/${TARBALL}" -C "$HOME"
+
+    - name: Generate TNC assets
+      run: |
+        python3 App/apps/kisstnc/gen_assets.py \
+          App/apps/kisstnc/kisstnc_assets.bin App/apps/kisstnc/kisstnc_assets.h
+        python3 App/apps/kisstnc/gen_resident.py \
+          App/apps/kisstnc/kisstnc_assets.bin App/app/tnc_assets.c
 
     - name: Compile firmware
       run: |
-        chmod +x compile-firmware.sh
-        ./compile-firmware.sh TNC
+        export PATH="$HOME/arm-gnu-toolchain-${ARM_GCC_VERSION}-x86_64-arm-none-eabi/bin:$PATH"
+        arm-none-eabi-gcc --version
+        cmake --fresh --preset TNC
+        cmake --build --preset TNC -j
 
-    - name: Upload artifacts
+    - name: Show artifact sizes
+      run: ls -l build/TNC/f4hwn.tnc.bin build/TNC/f4hwn.tnc.hex build/TNC/f4hwn.tnc.elf
+
+    - name: Upload build artifact
       uses: actions/upload-artifact@v4
       with:
-        name: firmware-artifact
+        name: uvk5-v3-tnc-${{ github.sha }}
         path: |
-          build/*/*.bin
+          build/TNC/f4hwn.tnc.bin
+          build/TNC/f4hwn.tnc.hex
+          build/TNC/f4hwn.tnc.elf
+          build/TNC/f4hwn.tnc.map
+
+    - name: Checksums
+      if: startsWith(github.ref, 'refs/tags/v')
+      run: |
+        cd build/TNC
+        sha256sum f4hwn.tnc.bin f4hwn.tnc.hex > SHA256SUMS.txt
+
+    - name: Publish GitHub release
+      if: startsWith(github.ref, 'refs/tags/v')
+      uses: softprops/action-gh-release@v2
+      with:
+        files: |
+          build/TNC/f4hwn.tnc.bin
+          build/TNC/f4hwn.tnc.hex
+          build/TNC/f4hwn.tnc.elf
+          build/TNC/SHA256SUMS.txt
+        generate_release_notes: true
+        fail_on_unmatched_files: true
