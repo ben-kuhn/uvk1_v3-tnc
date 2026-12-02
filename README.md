@@ -28,7 +28,7 @@ a whole window without fighting the firmware for RAM.
   `build/TNC/f4hwn.tnc.bin`.
 - The TNC edition keeps normal FM voice operation, the VFO and memories, the
   band presets, the menu and the UI. RAM: about 10.75 KiB of the 16 KiB used,
-  ~5.25 KiB free; the image is 77,952 bytes.
+  ~5.25 KiB free; the image is 77,976 bytes.
 - Screen: `KISS TNC` with the TX / RX-only / USB capsule and the battery; RX
   and TX frame counters; the connected (or last worked) station with RSSI; the
   drop counter; the VFO frequency; USB `to/ov/re` events. Keys: `1` speaker,
@@ -44,6 +44,20 @@ a whole window without fighting the firmware for RAM.
   (Python 3 + pyserial). It sends the bootloader's own version in the `0x0530`
   handshake, which the stock updater path does not, and writes the raw app
   image.
+
+### Prebuilt firmware (CI)
+
+You do not need a toolchain to flash the TNC. GitHub Actions builds the TNC
+preset with the same pinned Arm GNU toolchain as the Docker build:
+
+- Every push to `main` uploads `f4hwn.tnc.bin`, `.hex`, `.elf` and `.map` as a
+  workflow artifact (`Actions` → the run → `uvk5-v3-tnc-<sha>`).
+- Every `v*` tag also publishes a GitHub Release with `f4hwn.tnc.bin`,
+  `f4hwn.tnc.hex`, `f4hwn.tnc.elf` and `SHA256SUMS.txt`. Start at
+  [Releases](https://github.com/ben-kuhn/uvk5_v3-tnc/releases/latest).
+
+Use the `.bin` with UV Studio or the serial flasher above; the `.hex` works
+with the Web Serial flasher.
 
 ### What was removed, and why
 
