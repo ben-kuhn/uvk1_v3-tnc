@@ -36,12 +36,14 @@ src = src.replace('__attribute__((section(".text.entry"),used))', '')
 src = src.replace('#include "../app_api.h"', '#include "%s"' % api_h)
 open(os.path.join(tmp, 'app.c'), 'w').write(src)
 shutil.copy(os.path.join(HERE, 'host_hw.h'), tmp)
+shutil.copy(os.path.join(APP, 'il2p.h'), tmp)
+shutil.copy(os.path.join(APP, 'il2p.c'), tmp)
 h = open(os.path.join(HERE, 'host_tnc.c')).read().replace('"../../app_api.h"', '"%s"' % api_h)
 open(os.path.join(tmp, 'host_tnc.c'), 'w').write(h)
 cc = shutil.which('clang') or shutil.which('gcc')
 exe = os.path.join(tmp, 'tnc')
 subprocess.run([cc, '-O2', '-Wall', '-Wno-unused-function', '-I', tmp, '-o', exe,
-                os.path.join(tmp, 'host_tnc.c')], check=True)
+                os.path.join(tmp, 'host_tnc.c'), os.path.join(tmp, 'il2p.c')], check=True)
 
 def run_tnc(adc, host=b'', key2_call=None, failw=None):
     a = os.path.join(tmp, 'adc.bin'); hb = os.path.join(tmp, 'host.bin')
