@@ -43,6 +43,7 @@ uint16_t il2p_encode(const uint8_t *ax25, uint16_t len, uint8_t max_fec,
  * out/outlen receive the AX.25 frame when a complete one is decoded. */
 typedef struct {
     uint32_t sync;
+    uint32_t sync_inv;      /* the same shift register for inverted audio     */
     uint16_t n;             /* bytes collected in buf                        */
     uint16_t need;          /* total bytes expected once the header is known  */
     uint16_t payload_len;
@@ -50,6 +51,7 @@ typedef struct {
     uint8_t  nbits;
     uint8_t  byte;
     uint8_t  max_fec;
+    uint8_t  inv;           /* this frame's audio polarity is inverted        */
     uint8_t  hdr_out;       /* AX.25 header bytes in front of the payload     */
     uint8_t  hdr[IL2P_HDR_LEN];
     uint8_t  nblocks, bsmall, blarge, nlarge, nsmall, npar;

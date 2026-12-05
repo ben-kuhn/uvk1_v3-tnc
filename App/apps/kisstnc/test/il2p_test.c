@@ -168,11 +168,25 @@ static void test_errors(void){
     CHECK(got && olen==sizeof ex3 && memcmp(out,ex3,sizeof ex3)==0);
 }
 
+static void test_inverted(void){
+    uint8_t enc[IL2P_MAX_ENCODED], out[512], buf[400];
+    uint16_t n = il2p_encode(ex3,sizeof ex3,1,enc,sizeof enc);
+    CHECK(n>0);
+    il2p_rx_t rx; il2p_rx_reset(&rx);
+    int got=0; uint16_t olen=0;
+    for(uint16_t i=0;i<(uint16_t)n*8u;i++){
+        uint8_t bit=(uint8_t)(((enc[i>>3]>>(7-(i&7)))&1u)^1u);
+        if(il2p_rx_bit(&rx,bit,buf,sizeof buf,out,sizeof out,&olen)) got=1;
+    }
+    CHECK(got && olen==sizeof ex3 && memcmp(out,ex3,sizeof ex3)==0);
+}
+
 int main(void){
     test_scramble();
     test_rs();
     test_frames();
     test_errors();
+    test_inverted();
     if(failures){ printf("%d FAILURES\n",failures); return 1; }
     printf("il2p: all tests passed\n");
     return 0;

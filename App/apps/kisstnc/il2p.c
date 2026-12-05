@@ -419,19 +419,32 @@ static uint16_t build_header(const il2p_rx_t *r, uint8_t *out){
 int il2p_rx_bit(il2p_rx_t *r, uint8_t bit, uint8_t *buf, uint16_t cap,
                 uint8_t *out, uint16_t outcap, uint16_t *outlen){
     if(r->state == 0){
+        /* Hunt in both polarities: some radios invert the audio, and unlike
+         * NRZI, IL2P cannot absorb that. */
         r->sync = (r->sync << 1) | (bit & 1u);
+        r->sync_inv = (r->sync_inv << 1) | ((bit & 1u) ^ 1u);
+        uint8_t hit = 0;
         uint32_t x = r->sync ^ 0x00F15E48u;
         uint8_t bad = 0;
         for(uint8_t i = 0; i < 24u && bad < 2u; i++) bad = (uint8_t)(bad + ((x >> i) & 1u));
-        if(bad <= 1u){
+        if(bad <= 1u) hit = 1;
+        else {
+            x = r->sync_inv ^ 0x00F15E48u;
+            bad = 0;
+            for(uint8_t i = 0; i < 24u && bad < 2u; i++) bad = (uint8_t)(bad + ((x >> i) & 1u));
+            if(bad <= 1u){ hit = 2; r->inv = 1; }
+        }
+        if(hit){
+            if(hit == 1) r->inv = 0;
 #ifdef IL2P_DEBUG
-            printf("sync at n=%u\n", r->n);
+            printf("sync at n=%u inv=%u\n", r->n, r->inv);
 #endif
             r->state = 1; r->n = 0; r->nbits = 0; r->byte = 0;
         }
         return 0;
     }
 
+    bit ^= r->inv;
     r->byte = (uint8_t)((r->byte << 1) | (bit & 1u));
     if(++r->nbits < 8u) return 0;
     r->nbits = 0;
