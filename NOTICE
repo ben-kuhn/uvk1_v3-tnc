@@ -1,5 +1,5 @@
-F4HWN Edition Fusion firmware for Quansheng UV-K1 and UV-K5 V3
-================================================================
+UV-K1 / UV-K5 V3 KISS TNC firmware
+==================================
 
 This product includes software originally developed by Dual Tachyon
 for the Quansheng UV-K5 open-source firmware project:
@@ -12,8 +12,8 @@ firmware:
   https://github.com/egzumer/uv-k5-firmware-custom
 
 This product includes work developed by Armel / F4HWN and contributors
-for the F4HWN firmware projects, including the F4HWN Edition Fusion
-port for UV-K1 and UV-K5 V3 radios:
+for the F4HWN firmware projects, including the F4HWN port for UV-K1 and
+UV-K5 V3 radios:
 
   https://github.com/armel/uv-k5-firmware-custom
   https://github.com/armel/uv-k1-k5v3-firmware-custom
@@ -59,6 +59,11 @@ This product includes the embedded printf implementation by Marco
 Paland, licensed under the MIT License. Its license is included at:
 
   App/external/printf/LICENSE
+
+The CHIRP driver in chirp/ is derived from the F4HWN / Egzumer UV-K5
+CHIRP driver by Jacek Lipkowski SQ5BPF, JOC2 and F4HWN. It is licensed
+under the GNU General Public License, version 2 or later. See
+chirp/README.md for details.
 
 License and endorsement notice
 ------------------------------

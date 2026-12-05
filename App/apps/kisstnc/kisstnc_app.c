@@ -30,13 +30,13 @@
  * and sent as a KISS data frame in the next housekeeping slot, never inside the
  * sampling loop (the USB send waits for the transfer).
  *
- * TX: KISS bytes are read from USB every 10 ms inside the sampling loop (the
- * receive ring holds 256 bytes). A complete data frame waits until no slicer is
- * inside a preamble or a frame (DCD), then is sent with p-persistence: the APRS
- * TX modulator (BK4829 tone generator, 1200 / 2200 Hz switched at each NRZI
- * transition, bits timed from SysTick), TXDELAY flags, the frame bit-stuffed
- * with its FCS, tail flags. KISS TXDELAY and P are honoured; the other
- * parameters are accepted and ignored.
+ * TX: KISS bytes are read from USB inside the sampling loop (the resident
+ * build's receive ring holds 1024 bytes). A complete data frame waits until no
+ * slicer is inside a preamble or a frame (DCD), then is sent with
+ * p-persistence: the APRS TX modulator (BK4829 tone generator, 1200 / 2200 Hz
+ * switched at each NRZI transition, bits timed from SysTick), TXDELAY flags,
+ * the frame bit-stuffed with its FCS, tail flags. KISS TXDELAY, P, SLOT and
+ * TAIL are honoured; SET_HARDWARE and RETURN are accepted and ignored.
  *
  * USB link events, counted on screen (line 5) to tell why a link stops:
  * "to" writes the host did not take within 50 ms (data dropped, link kept),
@@ -96,8 +96,8 @@ static inline volatile uint32_t *hw(uint32_t a){
 #define FS             9600u
 #define CYC_PER_SAMPLE (48000000u / FS)            /* 5000 */
 #define CYC_PER_BIT    (48000000u / 1200u)         /* 40000: exact */
-#define SERIAL_EVERY   1u      /* samples between USB reads (104 us): the firmware
-                                * ring is 256 B, so a full 254-byte KISS frame
+#define SERIAL_EVERY   1u      /* samples between USB reads (104 us): the resident
+                                * build's ring is 1024 B, so a full KISS frame
                                 * must be streamed, not read every 10 ms */
 #define DRAW_SLOTS     20u     /* redraw every second                             */
 #define DUP_MS         1000u   /* the same frame from another slicer              */
